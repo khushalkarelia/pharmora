@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #000;
+    color: #2B365A;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom subtle scrollbar for timeline list */
+.medcare-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.medcare-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.medcare-scroll::-webkit-scrollbar-thumb {
+  background: #DCE3F4;
+  border-radius: 9999px;
+}
+.medcare-scroll::-webkit-scrollbar-thumb:hover {
+  background: #BAC7EA;
+}
+
+/* Glassmorphism utility classes */
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.glass-card-deep {
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}

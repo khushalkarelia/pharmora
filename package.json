@@ -1,0 +1,19 @@
+{
+  "name": "pharmora",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pharmora - Smart Medicine Information & Healthcare Assistant (monorepo)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "start": "npm run dev",
+    "install:all": "npm install && pip install -r backend/requirements.txt",
+    "clean": "node scripts/clean.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
