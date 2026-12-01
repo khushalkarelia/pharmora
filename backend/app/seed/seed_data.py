@@ -3,6 +3,7 @@ Seed script to populate verified pharmaceutical data, canonical drug interaction
 and multilingual medical terminology dictionary.
 """
 from app.core.database import SessionLocal, engine, Base
+import app.models  # noqa: F401 - register all ORM models before create_all
 from app.models.medicine import Medicine, Ingredient, MedicineIngredient
 from app.models.interaction import DrugInteraction
 from app.models.dictionary import MedicalTerm

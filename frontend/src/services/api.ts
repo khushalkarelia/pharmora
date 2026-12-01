@@ -3,7 +3,17 @@
  * Connects frontend React components to Python FastAPI backend.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1';
+const DEFAULT_PROD_API_URL = 'https://pharmora-ist0.onrender.com/api/v1';
+const DEFAULT_LOCAL_API_URL = 'http://localhost:8000/api/v1';
+
+const isLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  (import.meta.env.PROD || !isLocalhost ? DEFAULT_PROD_API_URL : DEFAULT_LOCAL_API_URL)
+).replace(/\/+$/, '');
 
 export interface Ingredient {
   id: string;
