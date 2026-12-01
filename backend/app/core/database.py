@@ -1,3 +1,4 @@
+import json
 import os
 import ssl
 os.environ["DISABLE_SQLALCHEMY_CEXT"] = "1"
@@ -6,6 +7,43 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
+
+
+def _build_mysql_ssl_context(ssl_raw: str) -> ssl.SSLContext | None:
+    """Convert MySQL URL ssl/ssl-mode/sslmode query strings into an SSLContext for PyMySQL."""
+    raw = str(ssl_raw).strip()
+    mode = raw.lower()
+    ca_file = None
+    verify_cert = False
+    verify_hostname = False
+
+    if raw.startswith("{"):
+        try:
+            cfg = json.loads(raw)
+        except json.JSONDecodeError:
+            cfg = {}
+        if isinstance(cfg, dict):
+            ca_file = cfg.get("ca")
+            if cfg.get("rejectUnauthorized") is True:
+                verify_cert = bool(ca_file)
+                verify_hostname = bool(ca_file)
+        mode = "required"
+
+    if mode in ("disabled", "disable", "false", "0", "none", ""):
+        return None
+
+    if mode in ("verify_identity", "verify-full"):
+        verify_cert = True
+        verify_hostname = True
+    elif mode in ("verify_ca", "verify-ca"):
+        verify_cert = True
+        verify_hostname = False
+
+    ctx = ssl.create_default_context(cafile=ca_file)
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+    ctx.check_hostname = verify_hostname
+    ctx.verify_mode = ssl.CERT_REQUIRED if verify_cert else ssl.CERT_NONE
+    return ctx
 
 
 def _build_engine_config(raw_url: str) -> tuple[str, dict, dict]:
@@ -25,15 +63,14 @@ def _build_engine_config(raw_url: str) -> tuple[str, dict, dict]:
 
     if url.drivername.startswith("mysql"):
         query = dict(url.query)
-        ssl_mode = query.pop("ssl-mode", query.pop("sslmode", None))
-        if ssl_mode is not None:
+        ssl_raw = None
+        for key in ("ssl", "ssl-mode", "sslmode"):
+            if key in query:
+                ssl_raw = query.pop(key)
+        if ssl_raw is not None:
             url = url.set(query=query)
-            mode = str(ssl_mode).strip().lower()
-            if mode not in ("disabled", "disable", "false", "0", ""):
-                ctx = ssl.create_default_context()
-                if mode not in ("verify_identity", "verify-full", "verify_ca"):
-                    ctx.check_hostname = False
-                    ctx.verify_mode = ssl.CERT_NONE
+            ctx = _build_mysql_ssl_context(ssl_raw)
+            if ctx is not None:
                 connect_args["ssl"] = ctx
 
     return url.render_as_string(hide_password=False), connect_args, engine_kwargs
