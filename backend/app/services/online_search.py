@@ -33,6 +33,14 @@ COMMON_HINDI_MED_NAMES = {
     "सेट्रीजिन": "Cetirizine",
     "कॉमाडिन": "Warfarin",
     "वारफारिन": "Warfarin",
+    "डिस्प्रिन": "Disprin",
+    "ज़िरटेक": "Zyrtec",
+    "जिरटेक": "Zyrtec",
+    "ग्लाइकोमेट": "Glycomet",
+    "मेटफॉर्मिन": "Metformin",
+    "लिपिटर": "Lipitor",
+    "प्रिलोसेक": "Prilosec",
+    "एज़िथ्रोमाइसिन": "Azithromycin",
 }
 
 def normalize_hindi_medicine_query(query: str) -> str:
