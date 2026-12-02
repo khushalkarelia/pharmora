@@ -169,32 +169,68 @@ export function clearStoredSession(): void {
   }
 }
 
-// Helper fetch wrapper
+const BACKEND_ROOT_URL = API_BASE_URL.replace(/\/api\/v1$/, '');
+const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Helper fetch wrapper with cold-start retry for sleeping cloud instances
 async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   const token = getStoredToken();
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  const maxAttempts = 3;
 
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.detail || `HTTP Error ${response.status}`);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...options.headers,
+        },
+      });
+    } catch (err) {
+      if (attempt < maxAttempts) {
+        await sleep(attempt * 2000);
+        continue;
+      }
+      throw new Error(
+        'Cannot reach the Pharmora server right now (it may still be waking up). Please wait a few seconds and try again.'
+      );
+    }
+
+    if (TRANSIENT_STATUS_CODES.has(response.status) && attempt < maxAttempts) {
+      await sleep(attempt * 2000);
+      continue;
+    }
+
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => ({}));
+      throw new Error(errorBody.detail || `HTTP Error ${response.status}`);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return response.json();
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json();
+  throw new Error('Request failed after retries. Please try again.');
 }
 
 export const pharmoraApi = {
+  // Pre-warm backend server (helpful when Render free instance is sleeping)
+  warmUp: async (): Promise<void> => {
+    try {
+      await fetch(`${BACKEND_ROOT_URL}/health`, { method: 'GET' });
+    } catch {
+      // Ignore warm-up errors; interactive requests handle retries & error messaging
+    }
+  },
+
   // Authentication
   login: async (email: string, password: string): Promise<AuthTokenResponse> => {
     const res = await apiRequest<AuthTokenResponse>('/auth/login', {

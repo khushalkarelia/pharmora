@@ -57,11 +57,13 @@ def _build_engine_config(raw_url: str) -> tuple[str, dict, dict]:
         return raw_url, connect_args, engine_kwargs
 
     engine_kwargs["pool_pre_ping"] = True
+    engine_kwargs["pool_recycle"] = 240
 
     if url.drivername in ("mysql", "mysql+mysqldb"):
         url = url.set(drivername="mysql+pymysql")
 
     if url.drivername.startswith("mysql"):
+        connect_args["connect_timeout"] = 15
         query = dict(url.query)
         ssl_raw = None
         for key in ("ssl", "ssl-mode", "sslmode"):
