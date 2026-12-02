@@ -391,10 +391,10 @@ def handle_voice_query(
     context_to_return = active_med.brand_name if active_med else payload.conversation_context_medicine
 
     # 4. Drug-Drug Interactions (supports 2 mentioned meds OR follow-up against context_med)
-    interaction_words = {"interaction", "interactions", "together", "mix", "combine", "combining"}
+    interaction_words = {"interaction", "interactions", "interact", "together", "mix", "combine", "combining", "with", "along"}
     interaction_phrases = (
-        "take both", "safe to take with", "ke sath", "ke saath", "ek sath", "ek saath",
-        "milakar", "एक साथ", "के साथ", "मिलाकर", "दोनों",
+        "take both", "take it with", "take with", "safe to take with", "along with",
+        "ke sath", "ke saath", "ek sath", "ek saath", "milakar", "एक साथ", "के साथ", "मिलाकर", "दोनों",
     )
     pair_meds: Optional[tuple[Medicine, Medicine]] = None
     if len(mentioned_meds) >= 2:
